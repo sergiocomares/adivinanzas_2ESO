@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reto de Adivinanzas - 2.º ESO</title>
+  <style>
+    :root {
+      --bg1: #261447;
+      --bg2: #0b3d5c;
+      --card: rgba(255,255,255,0.94);
+      --ink: #172033;
+      --muted: #64748b;
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --good: #15803d;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.16), transparent 28rem), radial-gradient(circle at bottom right, rgba(6,182,212,0.28), transparent 25rem), linear-gradient(135deg, var(--bg1), var(--bg2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app { width: min(980px, 100%); }
+    .hero { color: white; text-align: center; margin-bottom: 18px; }
+    .hero h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.3rem); letter-spacing: -0.04em; }
+    .hero p { margin: 8px auto 0; max-width: 760px; color: rgba(255,255,255,0.86); font-size: 1.05rem; line-height: 1.5; }
+    .card { background: var(--card); border-radius: 28px; box-shadow: 0 28px 80px rgba(0,0,0,0.28); overflow: hidden; border: 1px solid rgba(255,255,255,0.55); }
+    .topbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 18px 22px; background: linear-gradient(90deg, rgba(124,58,237,0.12), rgba(6,182,212,0.12)); border-bottom: 1px solid rgba(100,116,139,0.18); flex-wrap: wrap; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; background: white; color: #334155; font-weight: 750; box-shadow: 0 8px 24px rgba(15,23,42,0.08); font-size: 0.95rem; }
+    .progress-wrap { padding: 18px 22px 0; }
+    .progress-text { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-weight: 700; font-size: 0.94rem; }
+    .progress { width: 100%; height: 13px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 999px; transition: width 0.35s ease; }
+    .content { padding: 26px; }
+    .riddle-box { border-radius: 24px; background: linear-gradient(135deg, rgba(124,58,237,0.09), rgba(6,182,212,0.08)), white; padding: clamp(22px, 4vw, 36px); border: 1px solid rgba(124,58,237,0.14); min-height: 260px; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; background: #111827; color: white; border-radius: 999px; padding: 8px 12px; font-size: 0.85rem; font-weight: 800; margin-bottom: 18px; }
+    .riddle { font-size: clamp(1.35rem, 3vw, 2.1rem); line-height: 1.38; font-weight: 850; letter-spacing: -0.035em; margin: 0; }
+    .answer-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-top: 24px; }
+    input { width: 100%; border: 2px solid #dbe3ef; border-radius: 18px; padding: 16px 17px; font-size: 1.08rem; outline: none; background: white; transition: 0.2s; }
+    input:focus { border-color: var(--accent2); box-shadow: 0 0 0 5px rgba(6,182,212,0.13); }
+    button { border: 0; border-radius: 18px; padding: 14px 18px; font-size: 1rem; font-weight: 850; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease; white-space: nowrap; }
+    button:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(15,23,42,0.16); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+    .primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+    .secondary { background: #e2e8f0; color: #0f172a; }
+    .ghost { background: transparent; color: #475569; border: 1px solid #cbd5e1; }
+    .feedback { display: none; margin-top: 18px; border-radius: 20px; padding: 18px; line-height: 1.55; font-size: 1rem; border: 1px solid; }
+    .feedback.correct { display: block; background: #dcfce7; border-color: #86efac; color: #14532d; }
+    .feedback.wrong { display: block; background: #fee2e2; border-color: #fecaca; color: #7f1d1d; }
+    .feedback strong { display: block; font-size: 1.05rem; margin-bottom: 5px; }
+    .solution { margin-top: 8px; font-weight: 850; }
+    .actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+    .right-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .final { display: none; padding: 32px; text-align: center; }
+    .final h2 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.04em; }
+    .score-big { margin: 18px auto; width: 180px; height: 180px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; font-size: 2.8rem; font-weight: 950; box-shadow: 0 18px 50px rgba(6,182,212,0.25); }
+    .summary { max-width: 680px; margin: 0 auto; display: grid; gap: 10px; }
+    .summary-row { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; font-weight: 750; }
+    .tiny { color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin-top: 12px; }
+    @media (max-width: 680px) {
+      body { padding: 12px; align-items: flex-start; }
+      .answer-row { grid-template-columns: 1fr; }
+      button { width: 100%; }
+      .pill { justify-content: center; flex: 1; }
+      .actions, .right-actions { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <h1>🧩 Reto de Adivinanzas</h1>
+      <p>50 adivinanzas de dificultad media. Escribe tu respuesta y pulsa comprobar. La solución no aparece hasta que respondas.</p>
+    </section>
+    <section class="card" id="game">
+      <div class="topbar">
+        <div class="pill">Pregunta <span id="current">1</span>/50</div>
+        <div class="pill">Aciertos: <span id="score">0</span></div>
+        <div class="pill">Reto 2.º ESO</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-text"><span>Progreso</span><span id="percent">0%</span></div>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+      </div>
+      <div class="content">
+        <div class="riddle-box">
+          <div class="badge">Adivinanza</div>
+          <p class="riddle" id="riddleText"></p>
+          <div class="answer-row">
+            <input id="answerInput" type="text" autocomplete="off" placeholder="Escribe aquí tu respuesta..." />
+            <button class="primary" id="checkBtn" onclick="checkAnswer()">Comprobar respuesta</button>
+          </div>
+          <div id="feedback" class="feedback"></div>
+          <div class="actions">
+            <button class="ghost" onclick="restartGame()">Reiniciar</button>
+            <div class="right-actions">
+              <button class="secondary" id="skipBtn" onclick="skipQuestion()">Saltar</button>
+              <button class="primary" id="nextBtn" onclick="nextQuestion()" disabled>Siguiente</button>
+            </div>
+          </div>
+          <p class="tiny">Consejo: no te preocupes por las tildes o mayúsculas. Algunas respuestas equivalentes también se aceptan.</p>
+        </div>
+      </div>
+    </section>
+    <section class="card final" id="final">
+      <h2>Reto terminado</h2>
+      <div class="score-big"><span id="finalScore">0</span>/50</div>
+      <div class="summary" id="summary"></div>
+      <p class="tiny">Puedes repetir la actividad para intentar mejorar tu puntuación.</p>
+      <div style="margin-top: 20px;"><button class="primary" onclick="restartGame()">Volver a empezar</button></div>
+    </section>
+  </main>
+<script>
+const riddles = [
+  {
+    "pregunta": "Tengo agujas y no sé coser; marco caminos sin moverme del lugar. Si me miras bien, sabrás hacia dónde avanzar.",
+    "respuesta": "brújula",
+    "validas": [
+      "brujula",
+      "la brujula",
+      "brújula",
+      "la brújula"
+    ],
+    "explicacion": "La brújula tiene una aguja imantada y sirve para orientarse."
+  },
+  {
+    "pregunta": "Puedo pesar mucho sin ocupar espacio en tu mochila. Si lo compartes, a veces pesa menos.",
+    "respuesta": "un secreto",
+    "validas": [
+      "secreto",
+      "un secreto",
+      "los secretos"
+    ],
+    "explicacion": "Un secreto puede sentirse como una carga emocional, aunque no tenga peso físico."
+  },
+  {
+    "pregunta": "Cuanto más me quitas, más grande me hago. Suelo aparecer donde antes había tierra, piedra o madera.",
+    "respuesta": "un agujero",
+    "validas": [
+      "agujero",
+      "un agujero",
+      "hueco",
+      "un hueco"
+    ],
+    "explicacion": "Un agujero aumenta de tamaño cuanto más material se quita."
+  },
+  {
+    "pregunta": "Nazco sin boca, pero repito lo que dices; vivo en montañas, pasillos y habitaciones vacías.",
+    "respuesta": "el eco",
+    "validas": [
+      "eco",
+      "el eco"
+    ],
+    "explicacion": "El eco es la repetición de un sonido al rebotar en una superficie."
+  },
+  {
+    "pregunta": "No soy ave, pero tengo plumas; no soy árbol, pero tengo hojas; guardo ideas aunque no tenga cabeza.",
+    "respuesta": "un libro",
+    "validas": [
+      "libro",
+      "un libro",
+      "cuaderno",
+      "un cuaderno"
+    ],
+    "explicacion": "Un libro puede tener hojas y antiguamente se escribía con plumas."
+  },
+  {
+    "pregunta": "Si me nombras, dejo de existir. Puedo llenar una clase entera sin ocupar una silla.",
+    "respuesta": "el silencio",
+    "validas": [
+      "silencio",
+      "el silencio"
+    ],
+    "explicacion": "Al decir la palabra o hablar, se rompe el silencio."
+  },
+  {
+    "pregunta": "Camino por el cielo sin pies, cambio de forma sin manos y puedo tapar al sol sin querer.",
+    "respuesta": "una nube",
+    "validas": [
+      "nube",
+      "una nube",
+      "las nubes",
+      "nubes"
+    ],
+    "explicacion": "Las nubes se desplazan, cambian de forma y pueden ocultar el sol."
+  },
+  {
+    "pregunta": "Todos pasan por mí, pero nadie puede quedarse. No soy puerta, aunque siempre estoy entre antes y después.",
+    "respuesta": "el presente",
+    "validas": [
+      "presente",
+      "el presente",
+      "ahora",
+      "el ahora"
+    ],
+    "explicacion": "El presente es el instante entre el pasado y el futuro."
+  },
+  {
+    "pregunta": "Tengo ciudades sin casas, ríos sin agua y montañas sin nieve. Ayudo a viajar sin moverte del sitio.",
+    "respuesta": "un mapa",
+    "validas": [
+      "mapa",
+      "un mapa",
+      "atlas",
+      "un atlas"
+    ],
+    "explicacion": "Un mapa representa lugares, ríos y montañas, pero no contiene los elementos reales."
+  },
+  {
+    "pregunta": "No tengo voz, pero te corrijo; no tengo ojos, pero encuentro errores; suelo vivir cerca de un lápiz.",
+    "respuesta": "una goma",
+    "validas": [
+      "goma",
+      "una goma",
+      "borrador",
+      "un borrador",
+      "goma de borrar"
+    ],
+    "explicacion": "La goma borra errores escritos con lápiz."
+  },
+  {
+    "pregunta": "Viajo sin moverme, entro por los ojos y puedo llevarte a otra época sin tocar una máquina.",
+    "respuesta": "la imaginación",
+    "validas": [
+      "imaginacion",
+      "imaginación",
+      "la imaginacion",
+      "la imaginación"
+    ],
+    "explicacion": "La imaginación permite crear escenas, lugares y tiempos distintos en la mente."
+  },
+  {
+    "pregunta": "Soy un número que no cuenta nada, pero sin mí las cantidades cambian muchísimo de valor.",
+    "respuesta": "el cero",
+    "validas": [
+      "cero",
+      "el cero",
+      "0"
+    ],
+    "explicacion": "El cero puede no representar cantidad, pero cambia el valor posicional de los números."
+  },
+  {
+    "pregunta": "Me ves una vez en un minuto, dos veces en un momento y ninguna en cien años.",
+    "respuesta": "la letra m",
+    "validas": [
+      "m",
+      "letra m",
+      "la m",
+      "la letra m"
+    ],
+    "explicacion": "Es un juego de letras: minuto tiene una m, momento tiene dos y cien años no tiene ninguna."
+  },
+  {
+    "pregunta": "Cuanto más avanzo, menos me queda. No soy vela, aunque también puedo agotarme.",
+    "respuesta": "el tiempo",
+    "validas": [
+      "tiempo",
+      "el tiempo"
+    ],
+    "explicacion": "A medida que pasa el tiempo disponible, queda menos."
+  },
+  {
+    "pregunta": "Tengo dientes y no muerdo; ordeno cabellos, pero nunca pienso en peinados.",
+    "respuesta": "un peine",
+    "validas": [
+      "peine",
+      "un peine"
+    ],
+    "explicacion": "El peine tiene dientes y sirve para peinar."
+  },
+  {
+    "pregunta": "Soy redondo, pero no siempre perfecto; giro sin cansarme y puedo decidir partidos.",
+    "respuesta": "un balón",
+    "validas": [
+      "balon",
+      "balón",
+      "pelota",
+      "un balon",
+      "un balón",
+      "una pelota"
+    ],
+    "explicacion": "Un balón o pelota gira y puede ser decisivo en deportes."
+  },
+  {
+    "pregunta": "Me llenan de palabras, pero no hablo; me doblan, me guardan y a veces me olvidan en la mochila.",
+    "respuesta": "una hoja",
+    "validas": [
+      "hoja",
+      "una hoja",
+      "papel",
+      "un papel"
+    ],
+    "explicacion": "Una hoja de papel puede llenarse de palabras y guardarse."
+  },
+  {
+    "pregunta": "No soy reloj, pero divido el día; cuando aparezco, muchos piensan en comer.",
+    "respuesta": "el mediodía",
+    "validas": [
+      "mediodia",
+      "mediodía",
+      "el mediodia",
+      "el mediodía"
+    ],
+    "explicacion": "El mediodía divide aproximadamente la jornada y suele coincidir con la comida."
+  },
+  {
+    "pregunta": "Puedo ser aguda, llana o esdrújula, pero no soy una persona ni una montaña.",
+    "respuesta": "una palabra",
+    "validas": [
+      "palabra",
+      "una palabra"
+    ],
+    "explicacion": "Las palabras se clasifican en agudas, llanas o esdrújulas según su acentuación."
+  },
+  {
+    "pregunta": "Tengo raíz, pero no crezco en el campo; puedo ser cuadrada y aparecer en matemáticas.",
+    "respuesta": "una raíz cuadrada",
+    "validas": [
+      "raiz cuadrada",
+      "raíz cuadrada",
+      "una raiz cuadrada",
+      "una raíz cuadrada",
+      "raiz",
+      "raíz"
+    ],
+    "explicacion": "En matemáticas existe la raíz cuadrada, que no es una raíz de planta."
+  },
+  {
+    "pregunta": "Vivo entre dos números y digo cuál es mayor, menor o si son iguales. Parezco una boca abierta.",
+    "respuesta": "un signo de desigualdad",
+    "validas": [
+      "signo de desigualdad",
+      "desigualdad",
+      "mayor que",
+      "menor que",
+      "signo mayor",
+      "signo menor",
+      ">",
+      "<"
+    ],
+    "explicacion": "Los signos > y < comparan números y parecen una boca abierta hacia el mayor."
+  },
+  {
+    "pregunta": "No tengo cuerpo, pero puedo ser directa, inversa o compuesta. Relaciono cantidades que cambian juntas.",
+    "respuesta": "la proporcionalidad",
+    "validas": [
+      "proporcionalidad",
+      "la proporcionalidad",
+      "proporcion",
+      "proporción"
+    ],
+    "explicacion": "La proporcionalidad relaciona magnitudes y puede ser directa, inversa o compuesta."
+  },
+  {
+    "pregunta": "En una frase puedo unir ideas, pero en matemáticas también puedo indicar una operación.",
+    "respuesta": "el signo más",
+    "validas": [
+      "mas",
+      "más",
+      "signo mas",
+      "signo más",
+      "el signo mas",
+      "el signo más",
+      "suma",
+      "la suma",
+      "+"
+    ],
+    "explicacion": "El signo + indica suma y la palabra 'más' también une o añade información."
+  },
+  {
+    "pregunta": "No soy escalera, pero subo y bajo; mis peldaños pueden ser positivos y negativos.",
+    "respuesta": "la recta numérica",
+    "validas": [
+      "recta numerica",
+      "recta numérica",
+      "la recta numerica",
+      "la recta numérica"
+    ],
+    "explicacion": "La recta numérica representa números positivos, negativos y el cero."
+  },
+  {
+    "pregunta": "Tengo lados, pero no camino; tengo vértices, pero no pienso; puedo ser regular o irregular.",
+    "respuesta": "un polígono",
+    "validas": [
+      "poligono",
+      "polígono",
+      "un poligono",
+      "un polígono"
+    ],
+    "explicacion": "Un polígono es una figura plana con lados y vértices."
+  },
+  {
+    "pregunta": "Si me partes en trozos iguales, cada trozo lleva dos números: uno arriba y otro abajo.",
+    "respuesta": "una fracción",
+    "validas": [
+      "fraccion",
+      "fracción",
+      "una fraccion",
+      "una fracción"
+    ],
+    "explicacion": "Una fracción tiene numerador y denominador."
+  },
+  {
+    "pregunta": "Soy una pregunta con disfraz de número; hasta que me descubren, suelo llamarme x.",
+    "respuesta": "una incógnita",
+    "validas": [
+      "incognita",
+      "incógnita",
+      "una incognita",
+      "una incógnita",
+      "x",
+      "la x"
+    ],
+    "explicacion": "La incógnita representa un valor desconocido en una ecuación."
+  },
+  {
+    "pregunta": "No soy espejo, pero puedo devolver una figura al otro lado de una línea.",
+    "respuesta": "la simetría",
+    "validas": [
+      "simetria",
+      "simetría",
+      "la simetria",
+      "la simetría",
+      "simetria axial",
+      "simetría axial"
+    ],
+    "explicacion": "La simetría axial refleja una figura respecto a un eje."
+  },
+  {
+    "pregunta": "Puedo ser común, propio, abstracto o colectivo; doy nombre a lo que existe o imaginamos.",
+    "respuesta": "un sustantivo",
+    "validas": [
+      "sustantivo",
+      "un sustantivo",
+      "nombre",
+      "un nombre"
+    ],
+    "explicacion": "El sustantivo nombra personas, animales, cosas, ideas o colectivos."
+  },
+  {
+    "pregunta": "Acompaño al nombre, cambio con él y puedo decir cómo es sin contar una historia.",
+    "respuesta": "un adjetivo",
+    "validas": [
+      "adjetivo",
+      "un adjetivo"
+    ],
+    "explicacion": "El adjetivo expresa cualidades del sustantivo."
+  },
+  {
+    "pregunta": "Tengo sujeto y predicado, pero no soy una obra de teatro. Sirvo para decir algo con sentido completo.",
+    "respuesta": "una oración",
+    "validas": [
+      "oracion",
+      "oración",
+      "una oracion",
+      "una oración",
+      "frase",
+      "una frase"
+    ],
+    "explicacion": "Una oración suele tener sujeto y predicado y comunica una idea completa."
+  },
+  {
+    "pregunta": "Puedo estar en primera persona sin ser el primero de la fila.",
+    "respuesta": "un verbo",
+    "validas": [
+      "verbo",
+      "un verbo"
+    ],
+    "explicacion": "Los verbos se conjugan en primera, segunda o tercera persona."
+  },
+  {
+    "pregunta": "Soy pequeña, pero cambio el sentido: no es lo mismo 'casa' que 'casas'.",
+    "respuesta": "la s",
+    "validas": [
+      "s",
+      "la s",
+      "letra s",
+      "la letra s"
+    ],
+    "explicacion": "La letra s puede marcar el plural en muchas palabras."
+  },
+  {
+    "pregunta": "Puedo ser punto, coma o dos puntos; ordeno las pausas sin levantar la voz.",
+    "respuesta": "un signo de puntuación",
+    "validas": [
+      "signo de puntuacion",
+      "signo de puntuación",
+      "un signo de puntuacion",
+      "un signo de puntuación",
+      "puntuacion",
+      "puntuación"
+    ],
+    "explicacion": "Los signos de puntuación organizan las pausas y el sentido del texto."
+  },
+  {
+    "pregunta": "No soy detective, pero busco pruebas en un texto para defender una idea.",
+    "respuesta": "un argumento",
+    "validas": [
+      "argumento",
+      "un argumento"
+    ],
+    "explicacion": "Un argumento aporta razones o pruebas para defender una opinión."
+  },
+  {
+    "pregunta": "I appear at night, but I am not the Moon. I shine from far away and may already be gone.",
+    "respuesta": "a star",
+    "validas": [
+      "star",
+      "a star",
+      "estrella",
+      "una estrella"
+    ],
+    "explicacion": "Una estrella brilla en el cielo y su luz puede tardar años en llegar."
+  },
+  {
+    "pregunta": "In English I help questions and negatives, but I do not mean 'hacer' when I work as an auxiliary.",
+    "respuesta": "do",
+    "validas": [
+      "do",
+      "does"
+    ],
+    "explicacion": "Do/does se usa como auxiliar en preguntas y negativas del presente simple."
+  },
+  {
+    "pregunta": "I am not a person, but I can be regular or irregular; I tell actions in English.",
+    "respuesta": "a verb",
+    "validas": [
+      "verb",
+      "a verb",
+      "verbo",
+      "un verbo"
+    ],
+    "explicacion": "Los verbos en inglés pueden ser regulares o irregulares."
+  },
+  {
+    "pregunta": "I go before a noun and say 'un', 'una' or 'el/la' in English.",
+    "respuesta": "an article",
+    "validas": [
+      "article",
+      "an article",
+      "articulo",
+      "artículo",
+      "un articulo",
+      "un artículo"
+    ],
+    "explicacion": "A, an y the son artículos en inglés."
+  },
+  {
+    "pregunta": "No soy líquido, sólido ni gas, pero puedo explicar por qué una bombilla se enciende.",
+    "respuesta": "la electricidad",
+    "validas": [
+      "electricidad",
+      "la electricidad",
+      "corriente electrica",
+      "corriente eléctrica"
+    ],
+    "explicacion": "La electricidad permite el funcionamiento de bombillas y circuitos."
+  },
+  {
+    "pregunta": "Soy invisible, pero si falto, la llama se apaga y los seres humanos no respiran.",
+    "respuesta": "el oxígeno",
+    "validas": [
+      "oxigeno",
+      "oxígeno",
+      "el oxigeno",
+      "el oxígeno"
+    ],
+    "explicacion": "El oxígeno es necesario para la respiración y para la combustión."
+  },
+  {
+    "pregunta": "No soy pegamento, pero mantengo tus pies en el suelo y hace caer lo que sueltas.",
+    "respuesta": "la gravedad",
+    "validas": [
+      "gravedad",
+      "la gravedad",
+      "fuerza de la gravedad"
+    ],
+    "explicacion": "La gravedad atrae los objetos hacia la Tierra."
+  },
+  {
+    "pregunta": "Puedo ser ácido o base; un número del 0 al 14 ayuda a reconocerme.",
+    "respuesta": "el pH",
+    "validas": [
+      "ph",
+      "p h",
+      "el ph",
+      "pH"
+    ],
+    "explicacion": "El pH mide la acidez o basicidad de una sustancia."
+  },
+  {
+    "pregunta": "Entro en las plantas como luz y salgo convertido en alimento.",
+    "respuesta": "la fotosíntesis",
+    "validas": [
+      "fotosintesis",
+      "fotosíntesis",
+      "la fotosintesis",
+      "la fotosíntesis"
+    ],
+    "explicacion": "La fotosíntesis permite a las plantas fabricar alimento usando luz solar."
+  },
+  {
+    "pregunta": "No soy frontera de un país, pero separo células y decide qué entra y qué sale.",
+    "respuesta": "la membrana celular",
+    "validas": [
+      "membrana",
+      "membrana celular",
+      "la membrana",
+      "la membrana celular"
+    ],
+    "explicacion": "La membrana celular rodea la célula y regula el intercambio de sustancias."
+  },
+  {
+    "pregunta": "No soy calendario, pero cuento la historia de la Tierra en capas y fósiles.",
+    "respuesta": "la geología",
+    "validas": [
+      "geologia",
+      "geología",
+      "la geologia",
+      "la geología"
+    ],
+    "explicacion": "La geología estudia la Tierra, sus rocas, capas e historia."
+  },
+  {
+    "pregunta": "Soy una línea imaginaria que divide la Tierra en dos mitades, pero nadie puede tropezar conmigo.",
+    "respuesta": "el ecuador",
+    "validas": [
+      "ecuador",
+      "el ecuador",
+      "linea del ecuador",
+      "línea del ecuador"
+    ],
+    "explicacion": "El ecuador es una línea imaginaria que divide la Tierra en hemisferio norte y sur."
+  },
+  {
+    "pregunta": "No soy rey ni presidente, pero organizo un territorio con leyes, población e instituciones.",
+    "respuesta": "un Estado",
+    "validas": [
+      "estado",
+      "un estado",
+      "el estado"
+    ],
+    "explicacion": "Un Estado organiza un territorio, una población y unas instituciones de gobierno."
+  },
+  {
+    "pregunta": "Nací del agua, crecí en la nube y volví a caer sin romperme.",
+    "respuesta": "la lluvia",
+    "validas": [
+      "lluvia",
+      "la lluvia",
+      "gota",
+      "una gota",
+      "gota de agua"
+    ],
+    "explicacion": "Describe el ciclo del agua: evaporación, condensación y precipitación."
+  },
+  {
+    "pregunta": "Soy un viaje de personas que cambian de lugar para vivir mejor, trabajar o huir de problemas.",
+    "respuesta": "la migración",
+    "validas": [
+      "migracion",
+      "migración",
+      "la migracion",
+      "la migración",
+      "emigracion",
+      "emigración",
+      "inmigracion",
+      "inmigración"
+    ],
+    "explicacion": "La migración es el desplazamiento de personas de un lugar a otro."
+  }
+];
+let index = 0;
+let score = 0;
+let answered = false;
+let results = [];
+const currentEl = document.getElementById("current");
+const scoreEl = document.getElementById("score");
+const percentEl = document.getElementById("percent");
+const barEl = document.getElementById("bar");
+const riddleText = document.getElementById("riddleText");
+const answerInput = document.getElementById("answerInput");
+const feedback = document.getElementById("feedback");
+const nextBtn = document.getElementById("nextBtn");
+const checkBtn = document.getElementById("checkBtn");
+const skipBtn = document.getElementById("skipBtn");
+const game = document.getElementById("game");
+const final = document.getElementById("final");
+function normalize(text) {
+  return String(text).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!.,;:()"'`´]/g, "").replace(/\s+/g, " ").trim();
+}
+function updateProgress() {
+  const completed = results.length;
+  const pct = Math.round((completed / riddles.length) * 100);
+  percentEl.textContent = pct + "%";
+  barEl.style.width = pct + "%";
+}
+function loadQuestion() {
+  answered = false;
+  const q = riddles[index];
+  currentEl.textContent = index + 1;
+  scoreEl.textContent = score;
+  riddleText.textContent = q.pregunta;
+  answerInput.value = "";
+  answerInput.disabled = false;
+  answerInput.focus();
+  feedback.className = "feedback";
+  feedback.style.display = "none";
+  feedback.innerHTML = "";
+  nextBtn.disabled = true;
+  checkBtn.disabled = false;
+  skipBtn.disabled = false;
+  updateProgress();
+}
+function isValidAnswer(userAnswer, validAnswers) {
+  const normalizedUser = normalize(userAnswer);
+  return validAnswers.some(ans => normalize(ans) === normalizedUser);
+}
+function checkAnswer() {
+  if (answered) return;
+  const userAnswer = answerInput.value;
+  if (!userAnswer.trim()) {
+    answerInput.focus();
+    answerInput.placeholder = "Antes de comprobar, escribe una respuesta...";
+    return;
+  }
+  const q = riddles[index];
+  const correct = isValidAnswer(userAnswer, q.validas);
+  answered = true;
+  answerInput.disabled = true;
+  checkBtn.disabled = true;
+  skipBtn.disabled = true;
+  nextBtn.disabled = false;
+  if (correct) score++;
+  results.push({ numero: index + 1, correcta: correct, respuestaAlumno: userAnswer, respuestaCorrecta: q.respuesta });
+  scoreEl.textContent = score;
+  updateProgress();
+  feedback.className = "feedback " + (correct ? "correct" : "wrong");
+  feedback.style.display = "block";
+  feedback.innerHTML = `<strong>${correct ? "✅ Correcto" : "❌ No exactamente"}</strong><div class="solution">Respuesta: ${q.respuesta}</div><div>${q.explicacion}</div>`;
+}
+function skipQuestion() {
+  if (answered) return;
+  const q = riddles[index];
+  answered = true;
+  answerInput.disabled = true;
+  checkBtn.disabled = true;
+  skipBtn.disabled = true;
+  nextBtn.disabled = false;
+  results.push({ numero: index + 1, correcta: false, respuestaAlumno: "Saltada", respuestaCorrecta: q.respuesta });
+  updateProgress();
+  feedback.className = "feedback wrong";
+  feedback.style.display = "block";
+  feedback.innerHTML = `<strong>⏭️ Pregunta saltada</strong><div class="solution">Respuesta: ${q.respuesta}</div><div>${q.explicacion}</div>`;
+}
+function nextQuestion() {
+  if (!answered) return;
+  if (index < riddles.length - 1) {
+    index++;
+    loadQuestion();
+  } else {
+    showFinal();
+  }
+}
+function showFinal() {
+  game.style.display = "none";
+  final.style.display = "block";
+  document.getElementById("finalScore").textContent = score;
+  const wrong = riddles.length - score;
+  const mark10 = (score / riddles.length * 10).toFixed(2).replace(".", ",");
+  let message = "";
+  if (score >= 45) { message = "Nivel excelente: has resuelto adivinanzas con bastante precisión."; }
+  else if (score >= 35) { message = "Buen nivel: has entendido la mayoría, aunque algunas requerían pensar con calma."; }
+  else if (score >= 25) { message = "Nivel aceptable: conviene leer más despacio y buscar dobles sentidos."; }
+  else { message = "Necesitas practicar: muchas adivinanzas juegan con metáforas, lenguaje y pistas indirectas."; }
+  document.getElementById("summary").innerHTML = `<div class="summary-row"><span>Aciertos</span><span>${score}</span></div><div class="summary-row"><span>Fallos o saltadas</span><span>${wrong}</span></div><div class="summary-row"><span>Nota aproximada sobre 10</span><span>${mark10}</span></div><div class="summary-row"><span>Comentario</span><span>${message}</span></div>`;
+}
+function restartGame() {
+  index = 0;
+  score = 0;
+  answered = false;
+  results = [];
+  game.style.display = "block";
+  final.style.display = "none";
+  loadQuestion();
+}
+answerInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    if (!answered) checkAnswer();
+    else nextQuestion();
+  }
+});
+loadQuestion();
+</script>
+</body>
+</html>
